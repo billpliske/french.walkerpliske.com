@@ -25,6 +25,11 @@ const router = createRouter({
       component: () => import('../views/ConversationView.vue'),
     },
     {
+      path: '/grammar',
+      name: 'grammar',
+      component: () => import('../views/GrammarView.vue'),
+    },
+    {
       path: '/progress',
       name: 'progress',
       component: () => import('../views/ProgressView.vue'),

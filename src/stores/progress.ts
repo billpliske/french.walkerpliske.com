@@ -1,30 +1,70 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { allStudyItems } from '../data'
 
 // Spaced repetition intervals (in days) per self-rating.
-// Simple model — not full SM-2, but effective for a personal app.
 const INTERVALS: Record<string, number> = {
-  again: 1,   // see again tomorrow
-  hard: 3,    // review in 3 days
-  good: 7,    // review in a week
-  easy: 14,   // review in two weeks
+  again: 1,
+  hard: 3,
+  good: 7,
+  easy: 14,
+}
+
+// Numeric value of each rating — used to compute mastery scores.
+const RATING_VALUES: Record<string, number> = {
+  again: 1,
+  hard:  2,
+  good:  3,
+  easy:  4,
 }
 
 export type Rating = 'again' | 'hard' | 'good' | 'easy'
 
-export interface ItemProgress {
-  itemId: string
-  nextReview: number    // Unix timestamp (ms) of when to review next
-  interval: number      // current interval in days
-  totalReviews: number  // how many times this item has been reviewed
-  lastRating: Rating    // most recent self-rating
+// Mastery level thresholds (0–100 score).
+// Score = sum of item rating values / (total items × 4) × 100
+// Unseen items count as 0, which pulls the score down until everything is introduced.
+export type MasteryLevel = 'discovering' | 'learning' | 'building' | 'solid' | 'mastered'
+
+export interface UnitMastery {
+  unitId: string
+  score: number           // 0–100
+  level: MasteryLevel
+  introduced: number      // items seen at least once
+  total: number           // total items in unit
+  introductionPct: number // introduced / total × 100
+  averageRating: number   // avg rating of introduced items (1–4)
 }
 
+export interface ItemProgress {
+  itemId: string
+  nextReview: number
+  interval: number
+  totalReviews: number
+  lastRating: Rating
+}
+
+function scoreToLevel(score: number): MasteryLevel {
+  if (score >= 90) return 'mastered'
+  if (score >= 65) return 'solid'
+  if (score >= 40) return 'building'
+  if (score >= 15) return 'learning'
+  return 'discovering'
+}
+
+export const MASTERY_LABELS: Record<MasteryLevel, string> = {
+  discovering: '🌱 Discovering',
+  learning:    '📚 Learning',
+  building:    '💪 Building',
+  solid:       '✅ Solid',
+  mastered:    '🌟 Mastered',
+}
+
+// How many units must be Solid/Mastered to trigger "ready to advance."
+const ADVANCE_THRESHOLD = 7  // 7 of 10 units must be Solid or Mastered
+
 export const useProgressStore = defineStore('progress', () => {
-  // Map of itemId → ItemProgress
   const itemProgress = ref<Record<string, ItemProgress>>({})
 
-  // Record a self-rating for an item and schedule the next review.
   function recordReview(itemId: string, rating: Rating): void {
     const intervalDays = INTERVALS[rating]
     const nextReview = Date.now() + intervalDays * 24 * 60 * 60 * 1000
@@ -39,10 +79,8 @@ export const useProgressStore = defineStore('progress', () => {
     }
   }
 
-  // IDs of items that have been reviewed at least once.
   const reviewedIds = computed(() => new Set(Object.keys(itemProgress.value)))
 
-  // IDs of items that are due for review today (nextReview <= now).
   const dueIds = computed(() => {
     const now = Date.now()
     return Object.values(itemProgress.value)
@@ -50,20 +88,73 @@ export const useProgressStore = defineStore('progress', () => {
       .map(p => p.itemId)
   })
 
-  // How many items have been reviewed at least once.
   const totalLearned = computed(() => reviewedIds.value.size)
 
-  // Progress for a single item (null if never reviewed).
   function getProgress(itemId: string): ItemProgress | null {
     return itemProgress.value[itemId] ?? null
   }
 
-  // Has this item ever been studied?
   function isNew(itemId: string): boolean {
     return !itemProgress.value[itemId]
   }
 
-  // Reset all progress (use with care).
+  // Compute mastery stats for a single unit.
+  function getUnitMastery(unitId: string): UnitMastery {
+    const unitItems = allStudyItems.filter(i => i.unit === unitId)
+    const total = unitItems.length
+
+    if (total === 0) {
+      return { unitId, score: 0, level: 'discovering', introduced: 0, total: 0, introductionPct: 0, averageRating: 0 }
+    }
+
+    let ratingSum = 0
+    let introduced = 0
+
+    for (const item of unitItems) {
+      const p = itemProgress.value[item.id]
+      if (p) {
+        ratingSum += RATING_VALUES[p.lastRating]
+        introduced++
+      }
+      // Unseen items contribute 0 to ratingSum
+    }
+
+    // Score: sum of ratings / max possible (all items rated Easy)
+    const score = Math.round((ratingSum / (total * 4)) * 100)
+    const introductionPct = Math.round((introduced / total) * 100)
+    const averageRating = introduced > 0 ? ratingSum / introduced : 0
+
+    return {
+      unitId,
+      score,
+      level: scoreToLevel(score),
+      introduced,
+      total,
+      introductionPct,
+      averageRating,
+    }
+  }
+
+  // True when the user has enough Solid/Mastered units to advance to the next stage.
+  const readyToAdvance = computed(() => {
+    const unitIds = [...new Set(allStudyItems.map(i => i.unit))]
+    const solidOrMastered = unitIds.filter(id => {
+      const level = getUnitMastery(id).level
+      return level === 'solid' || level === 'mastered'
+    })
+    return solidOrMastered.length >= ADVANCE_THRESHOLD
+  })
+
+  // The unit the user is currently most actively working on:
+  // the first unit that isn't yet Solid/Mastered.
+  const currentUnitId = computed(() => {
+    const unitIds = [...new Set(allStudyItems.map(i => i.unit))]
+    return unitIds.find(id => {
+      const level = getUnitMastery(id).level
+      return level !== 'solid' && level !== 'mastered'
+    }) ?? unitIds[unitIds.length - 1]
+  })
+
   function resetAll(): void {
     itemProgress.value = {}
   }
@@ -76,9 +167,11 @@ export const useProgressStore = defineStore('progress', () => {
     recordReview,
     getProgress,
     isNew,
+    getUnitMastery,
+    readyToAdvance,
+    currentUnitId,
     resetAll,
   }
 }, {
-  // Persist to localStorage automatically via pinia-plugin-persistedstate.
   persist: true,
 })

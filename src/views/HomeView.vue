@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '../stores/session'
+import { useProgressStore, MASTERY_LABELS } from '../stores/progress'
 import { useSpacedRepetition } from '../composables/useSpacedRepetition'
-import { conversations } from '../data'
+import { conversations, units } from '../data'
 
 const router = useRouter()
 const sessionStore = useSessionStore()
+const progressStore = useProgressStore()
 const sr = useSpacedRepetition()
 
 const { dueCount, newCount, sessionSize, overallProgress } = sr
@@ -19,14 +21,19 @@ const lastSession = computed(() => {
 
 const hasSession = computed(() => sessionSize.value > 0)
 
+// Current unit the user is actively working on
+const currentUnit = computed(() =>
+  units.find(u => u.id === progressStore.currentUnitId) ?? units[0]
+)
+
+const currentUnitMastery = computed(() =>
+  progressStore.getUnitMastery(progressStore.currentUnitId ?? 'unit-1')
+)
+
 function startStudy(): void {
   const queue = sr.buildSessionQueue()
   sessionStore.startSession(queue)
   router.push('/study')
-}
-
-function goToSpeaking(): void {
-  router.push('/speaking')
 }
 
 function startConversation(id: string): void {
@@ -47,6 +54,26 @@ function startConversation(id: string): void {
     <div class="progress-bar-wrap">
       <div class="progress-bar-fill" :style="{ width: `${overallProgress}%` }" />
     </div>
+
+    <!-- Stage advancement banner -->
+    <section v-if="progressStore.readyToAdvance" class="advance-banner">
+      <p class="advance-title">🎉 Ready for the Next Level!</p>
+      <p class="advance-body">You've built a solid A1 foundation. Time to add passé composé, reflexive verbs, and regular -er verbs — the keys to real conversation.</p>
+      <button class="advance-btn" @click="router.push('/progress')">See Your Progress →</button>
+    </section>
+
+    <!-- Current unit context -->
+    <section class="current-unit-card">
+      <p class="section-label">Currently Working On</p>
+      <p class="unit-name">{{ currentUnit.title }}</p>
+      <div class="unit-mastery-row">
+        <div class="mastery-bar-wrap">
+          <div class="mastery-bar-fill" :style="{ width: `${currentUnitMastery.score}%` }" />
+        </div>
+        <span class="mastery-label-text">{{ MASTERY_LABELS[currentUnitMastery.level] }}</span>
+      </div>
+      <p class="unit-detail">{{ currentUnitMastery.introduced }} of {{ currentUnitMastery.total }} items introduced</p>
+    </section>
 
     <!-- Today's session card -->
     <section class="session-card">
@@ -79,7 +106,7 @@ function startConversation(id: string): void {
     <section class="quick-section">
       <p class="section-label">Practice</p>
 
-      <button class="quick-btn" @click="goToSpeaking">
+      <button class="quick-btn" @click="router.push('/speaking')">
         <span class="quick-icon">🎙</span>
         <div class="quick-text">
           <span class="quick-title">Speaking Drills</span>
@@ -152,6 +179,94 @@ function startConversation(id: string): void {
   border-radius: 3px;
   transition: width 0.4s;
   min-width: 4px;
+}
+
+/* Advancement banner */
+.advance-banner {
+  background: linear-gradient(135deg, #1a3a5c, #1e4d3a);
+  border: 1px solid #2a6b52;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.advance-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+
+.advance-body {
+  font-size: 0.88rem;
+  color: rgba(255,255,255,0.8);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.advance-btn {
+  background: none;
+  border: 1px solid rgba(255,255,255,0.4);
+  color: #fff;
+  border-radius: 8px;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+/* Current unit card */
+.current-unit-card {
+  background: var(--color-surface);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+}
+
+.unit-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.unit-mastery-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mastery-bar-wrap {
+  flex: 1;
+  height: 8px;
+  background: var(--color-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.mastery-bar-fill {
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: 4px;
+  transition: width 0.4s;
+  min-width: 4px;
+}
+
+.mastery-label-text {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.unit-detail {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  margin: 0;
 }
 
 /* Session card */

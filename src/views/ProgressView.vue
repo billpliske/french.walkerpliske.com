@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useProgressStore } from '../stores/progress'
+import { useProgressStore, MASTERY_LABELS } from '../stores/progress'
 import { useSpacedRepetition } from '../composables/useSpacedRepetition'
 import { units, allStudyItems } from '../data'
 
@@ -9,15 +9,11 @@ const router = useRouter()
 const progressStore = useProgressStore()
 const sr = useSpacedRepetition()
 
-// Per-unit stats
+// Per-unit stats with mastery
 const unitStats = computed(() =>
   units.map(unit => {
-    const unitItems = allStudyItems.filter(i => i.unit === unit.id)
-    const learned = unitItems.filter(i => !progressStore.isNew(i.id)).length
-    const pct = unitItems.length > 0
-      ? Math.round((learned / unitItems.length) * 100)
-      : 0
-    return { unit, total: unitItems.length, learned, pct }
+    const mastery = progressStore.getUnitMastery(unit.id)
+    return { unit, mastery }
   })
 )
 
@@ -88,12 +84,22 @@ const ratings = computed(() => {
       >
         <div class="unit-info">
           <p class="unit-title">{{ stat.unit.title }}</p>
-          <p class="unit-detail">{{ stat.learned }} / {{ stat.total }} items</p>
+          <p class="unit-detail">{{ stat.mastery.introduced }} / {{ stat.mastery.total }} introduced</p>
         </div>
-        <div class="unit-bar-wrap">
-          <div class="unit-bar-fill" :style="{ width: `${stat.pct}%` }" />
+        <div class="unit-right">
+          <div class="unit-bar-wrap">
+            <div class="unit-bar-fill" :style="{ width: `${stat.mastery.score}%` }" />
+          </div>
+          <span class="unit-mastery-badge">{{ MASTERY_LABELS[stat.mastery.level] }}</span>
         </div>
-        <span class="unit-pct">{{ stat.pct }}%</span>
+      </div>
+
+      <!-- Advancement notice -->
+      <div v-if="progressStore.readyToAdvance" class="advance-notice">
+        <p class="advance-notice-text">🎉 You're ready for A2 content — passé composé, reflexive verbs, and more. Ask Claude Code to build Units 11–15.</p>
+      </div>
+      <div v-else class="advance-hint">
+        <p class="advance-hint-text">You'll unlock the next stage when 7 units reach ✅ Solid.</p>
       </div>
     </section>
 
@@ -272,11 +278,46 @@ const ratings = computed(() => {
   transition: width 0.3s;
 }
 
-.unit-pct {
-  font-size: 0.8rem;
+.unit-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 100px;
+}
+
+.unit-mastery-badge {
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.advance-notice {
+  background: linear-gradient(135deg, #1a3a5c, #1e4d3a);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-top: 0.5rem;
+}
+
+.advance-notice-text {
+  font-size: 0.9rem;
+  color: #fff;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.advance-hint {
+  padding: 0.75rem;
+  background: var(--color-surface-raised);
+  border-radius: 10px;
+  margin-top: 0.25rem;
+}
+
+.advance-hint-text {
+  font-size: 0.82rem;
   color: var(--color-text-muted);
-  min-width: 36px;
-  text-align: right;
+  margin: 0;
+  text-align: center;
 }
 
 /* Reset */

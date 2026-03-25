@@ -28,6 +28,10 @@ onMounted(() => {
         <span class="nav-icon">🎙</span>
         <span class="nav-label">Speak</span>
       </RouterLink>
+      <RouterLink to="/grammar" class="nav-item" :class="{ active: route.path === '/grammar' }">
+        <span class="nav-icon">📖</span>
+        <span class="nav-label">Grammar</span>
+      </RouterLink>
       <RouterLink to="/progress" class="nav-item" :class="{ active: route.path === '/progress' }">
         <span class="nav-icon">📊</span>
         <span class="nav-label">Progress</span>
