@@ -4,10 +4,10 @@ import { allStudyItems } from '../data'
 
 // Spaced repetition intervals (in days) per self-rating.
 const INTERVALS: Record<string, number> = {
-  again: 1,
-  hard: 3,
-  good: 7,
-  easy: 14,
+  again: 0,
+  hard: 2,
+  good: 6,
+  easy: 12,
 }
 
 // Numeric value of each rating — used to compute mastery scores.
