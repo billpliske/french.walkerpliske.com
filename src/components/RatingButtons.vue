@@ -6,10 +6,10 @@ const emit = defineEmits<{
 }>()
 
 const ratings: { value: Rating; label: string; desc: string }[] = [
-  { value: 'again', label: 'Again',  desc: 'Tomorrow' },
-  { value: 'hard',  label: 'Hard',   desc: '3 days' },
-  { value: 'good',  label: 'Good',   desc: '7 days' },
-  { value: 'easy',  label: 'Easy',   desc: '14 days' },
+  { value: 'again', label: 'Again',  desc: 'Right away' },
+  { value: 'hard',  label: 'Hard',   desc: '2 days' },
+  { value: 'good',  label: 'Good',   desc: '6 days' },
+  { value: 'easy',  label: 'Easy',   desc: '12 days' },
 ]
 </script>
 
