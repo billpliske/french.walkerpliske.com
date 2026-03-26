@@ -17,6 +17,7 @@ export const conversations: Conversation[] = [
     scenario: 'You are Lisa, an American visiting Nice, France. You are waiting outside the Musée des Beaux-Arts for your twin sister Léa. A young man named David approaches and mistakes you for Léa.',
     userRole: 'Lisa',
     unit: 'unit-3',
+    requiredItems: ['v-non', 'v-cava-question', 'v-je-regrette', 'v-je-suis', 'v-comprendre', 'v-ecoutez', 'v-etudiant', 'v-voila'],
     lines: [
       { speaker: 'David', role: 'other', french: 'Salut, Léa ! Ça va ?', english: 'Hi, Léa! How are you?' },
       { speaker: 'Lisa (you)', role: 'user', french: 'Non, non. Ça va, mais je regrette. Je ne suis pas Léa. Je suis Lisa.', english: "No, no. I'm fine, but I'm sorry — I'm not Léa. I'm Lisa." },
@@ -41,6 +42,7 @@ export const conversations: Conversation[] = [
     scenario: 'You are at a language exchange event in Paris. You approach someone you haven\'t met before.',
     userRole: 'Yourself',
     unit: 'unit-1',
+    requiredItems: ['v-bonjour', 'v-je-mappelle', 'v-enchante', 'v-cava-response', 'v-merci', 'v-au-revoir', 'v-a-bientot', 'v-merci-beaucoup', 'v-non', 'v-je-suis', 'v-vous-etes'],
     lines: [
       { speaker: 'You', role: 'user', french: 'Bonjour ! Je m\'appelle [your name]. Et vous ?', english: "Hello! My name is [your name]. And you?" },
       { speaker: 'Marie', role: 'other', french: 'Bonjour ! Je m\'appelle Marie. Enchantée.', english: 'Hello! My name is Marie. Nice to meet you.' },
@@ -65,6 +67,7 @@ export const conversations: Conversation[] = [
     scenario: 'You walk into a café in Lyon. A waiter comes to your table.',
     userRole: 'Customer',
     unit: 'unit-8',
+    requiredItems: ['v-bonjour', 'v-svp-formal', 'v-merci-beaucoup', 'v-bonne-journee', 'v-je-voudrais', 'v-le-cafe', 'v-le-croissant', 'v-l-addition'],
     lines: [
       { speaker: 'Waiter', role: 'other', french: 'Bonjour ! Vous désirez ?', english: 'Hello! What would you like?' },
       { speaker: 'You', role: 'user', french: 'Bonjour. Je voudrais un café, s\'il vous plaît.', english: 'Hello. I would like a coffee, please.' },
@@ -89,6 +92,7 @@ export const conversations: Conversation[] = [
     scenario: 'You are lost near the Eiffel Tower and need to find the nearest train station (la gare).',
     userRole: 'Tourist',
     unit: 'unit-7',
+    requiredItems: ['v-excusez-moi', 'v-svp-formal', 'v-merci-beaucoup', 'v-ou-est', 'v-la-gare', 'v-tout-droit', 'v-a-gauche'],
     lines: [
       { speaker: 'You', role: 'user', french: 'Excusez-moi, monsieur. Où est la gare, s\'il vous plaît ?', english: 'Excuse me, sir. Where is the train station, please?' },
       { speaker: 'Passerby', role: 'other', french: 'La gare ? Elle est tout droit, puis à gauche.', english: 'The station? It\'s straight ahead, then to the left.' },

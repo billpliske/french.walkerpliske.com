@@ -44,6 +44,7 @@ export interface Conversation {
   userRole: string          // e.g. "You are Lisa"
   lines: ConversationLine[]
   unit: string
+  requiredItems: string[]   // vocab IDs the user should know before attempting this conversation
 }
 
 // ─── Unit ─────────────────────────────────────────────────────────────────────

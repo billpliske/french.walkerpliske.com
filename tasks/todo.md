@@ -134,3 +134,56 @@ A Vue 3 web app to supplement French 101 learning with:
 
 ## Review Section
 (Will be added after implementation)
+
+---
+
+# Guided Progression & Help System
+
+## Goal
+Surface the right activity at the right time: unlock conversations based on whether the user actually knows the words inside them, suggest Speaking Drills once there's a real queue to work from, hint at Grammar when it's relevant, and add a simple help modal.
+
+## Implementation Plan
+
+### Step 1 — Add `requiredItems` to Conversation type & data
+- Add `requiredItems: string[]` to the `Conversation` interface in `src/data/types.ts`
+- Populate each conversation with the specific vocab IDs the user needs to know:
+  - `conv-meeting-someone` (Unit 1): `v-bonjour`, `v-je-mappelle`, `v-enchante`, `v-cava-response`, `v-merci`, `v-au-revoir`, `v-a-bientot`, `v-merci-beaucoup`, `v-non`, `v-je-suis`, `v-vous-etes`
+  - `conv-qui-est-ce` (Unit 3): `v-non`, `v-cava-question`, `v-je-regrette`, `v-je-suis`, `v-comprendre`, `v-ecoutez`, `v-etudiant`, `v-voila`
+  - `conv-cafe` (Unit 8): `v-bonjour`, `v-svp-formal`, `v-merci-beaucoup`, `v-bonne-journee`, `v-je-voudrais`, `v-le-cafe`, `v-le-croissant`, `v-l-addition`
+  - `conv-directions` (Unit 7): `v-excusez-moi`, `v-svp-formal`, `v-merci-beaucoup`, `v-ou-est`, `v-la-gare`, `v-tout-droit`, `v-a-gauche`
+
+### Step 2 — Add unlock logic to progress store
+- Add `isConversationUnlocked(conv: Conversation): boolean` to `src/stores/progress.ts`
+- Logic: ≥70% of `requiredItems` must have `lastRating` of 'good' or 'easy'
+- Add `newlyUnlockedConversationId` ref + `markConversationSeen(id)` to track first-time unlocks for the nudge banner
+
+### Step 3 — Update HomeView: conversations
+- Lock state: grayed out button, lock icon, text like "Learn more Unit 1 phrases to unlock"
+- Unlocked: normal button (existing style)
+- Nudge card: when a conversation just unlocked (not yet seen), show a highlighted card above the conversations list: "Ready to try 'Meeting Someone New'?"
+
+### Step 4 — Update HomeView: Speaking Drills hint
+- If `totalLearned < 10`: show subtitle "Come back after a few sessions" (still tappable, not hard-blocked)
+- If `totalLearned >= 10`: normal subtitle (existing)
+
+### Step 5 — Update HomeView: Grammar tip
+- Check if current unit has grammar cards in `src/data/grammar.ts`
+- If yes, show a small tip line below the Current Unit card: "There's a grammar note for this unit — check the Grammar tab"
+
+### Step 6 — Help modal
+- Add a `?` icon button to the home page header (right side, replacing or alongside the % text)
+- Clicking it opens a simple modal overlay with:
+  - Start here: do your daily cards
+  - Speaking Drills: unlocks after a few sessions
+  - Conversations: unlock as you learn phrases
+  - Grammar: reference tab, always available
+  - Progress: track your mastery per unit
+- Close button at top or tap-outside to dismiss
+
+## Tasks
+- [ ] Step 1: Add `requiredItems` field to Conversation type and populate all 4 conversations
+- [ ] Step 2: Add `isConversationUnlocked` and unlock tracking to progress store
+- [ ] Step 3: Locked/unlocked conversation UI + nudge card on HomeView
+- [ ] Step 4: Speaking Drills hint text based on total items learned
+- [ ] Step 5: Grammar tip on HomeView when current unit has grammar cards
+- [ ] Step 6: Help `?` button and modal on HomeView

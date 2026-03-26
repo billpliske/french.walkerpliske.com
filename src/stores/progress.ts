@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { allStudyItems } from '../data'
+import type { Conversation } from '../data/types'
 
 // Spaced repetition intervals (in days) per self-rating.
 const INTERVALS: Record<string, number> = {
@@ -155,8 +156,28 @@ export const useProgressStore = defineStore('progress', () => {
     }) ?? unitIds[unitIds.length - 1]
   })
 
+  // IDs of conversations the user has already been shown a "newly unlocked" nudge for.
+  const seenUnlockIds = ref<string[]>([])
+
+  // A conversation unlocks when ≥70% of its requiredItems have been rated good or easy.
+  function isConversationUnlocked(conv: Conversation): boolean {
+    if (!conv.requiredItems.length) return true
+    const goodOrEasy = conv.requiredItems.filter(id => {
+      const p = itemProgress.value[id]
+      return p && (p.lastRating === 'good' || p.lastRating === 'easy')
+    })
+    return goodOrEasy.length / conv.requiredItems.length >= 0.7
+  }
+
+  function markConversationSeen(id: string): void {
+    if (!seenUnlockIds.value.includes(id)) {
+      seenUnlockIds.value.push(id)
+    }
+  }
+
   function resetAll(): void {
     itemProgress.value = {}
+    seenUnlockIds.value = []
   }
 
   return {
@@ -170,6 +191,9 @@ export const useProgressStore = defineStore('progress', () => {
     getUnitMastery,
     readyToAdvance,
     currentUnitId,
+    seenUnlockIds,
+    isConversationUnlocked,
+    markConversationSeen,
     resetAll,
   }
 }, {
